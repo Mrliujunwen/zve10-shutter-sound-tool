@@ -1,0 +1,98 @@
+{
+  "schema": "zve10-sound-tool-assets/2",
+  "scope": "Public source includes only this metadata and the original synthetic demo. Optional Sony and third-party recording BIN files are excluded from public distribution. Their references below do not grant redistribution rights.",
+  "decoder_note": "Preview uses the research 32-byte block model at an assumed 24000 Hz. Predictor-one rounding and hardware sample-rate equivalence are not established as bit-exact.",
+  "assets": [
+    {
+      "file": "native-shutter.bin",
+      "title": "原厂电子快门音效",
+      "type": "Original encoded sound resource, not microphone audio",
+      "model_source": "Sony ILCE-7CM2 / A7C II firmware 2.01",
+      "official_download_page": "https://service.sony.com.cn/download/firm/00003056.html",
+      "official_file_url": "https://support.d-imaging.sony.co.jp/download/NEX/uua3b90658/BODYDATA.DAT?fm=cn",
+      "redirect_target": "https://di.update.sony.net/NEX/uua3b90658/BODYDATA.DAT",
+      "extraction": "Validated HTTP ranges; FDAT AES decryption and block checksums; TAR nflasha8; FAT12 SYSSOUND.BIN",
+      "complete_firmware_hash_verified": false,
+      "sound_bank_sha256": "5d94c660c48afde364fbb936105abdaf5c35f8bf8fc0bfd6945cd12146f6824a",
+      "kind": 3,
+      "bank_offset": 1344,
+      "bytes": 1216,
+      "sha256": "957ae8939f66bff6fdc1810cf854dbed51306d34cf6c8838e944bb5ed78be3fd",
+      "actual_registration_code_and_callee_verified": true,
+      "identical_to_zve10_original_kind2_and_kind3": true,
+      "distinction": "This electronic sound is byte-identical to the original ZV-E10 resource. It is not a recording of the A7C II mechanical shutter.",
+      "optional": true,
+      "included_in_public_source": false
+    },
+    {
+      "file": "c2-recorded-shutter.bin",
+      "title": "A7C II 机械快门录音",
+      "type": "Encoded excerpt of a public microphone recording; not an official Sony asset",
+      "source_url": "https://www.youtube.com/watch?v=bs5X5DaduTk",
+      "source_title": "a7CII シャッター音聴き比べ/ ILCE-7CM2 shutter sound",
+      "creator": "sakana vlog",
+      "recording_description": "Mechanical shutter at 1/250, single shot; video also demonstrates burst modes. Recorded using A7S III and ECM-B1M.",
+      "crop_seconds": [
+        2.695,
+        2.985
+      ],
+      "processing": [
+        "Mono PCM",
+        "Resample to 24000 Hz",
+        "2 ms leading and 10 ms trailing fade",
+        "Gain 0.6323921899777946",
+        "Predictor-zero 32-byte native encoding and zero alignment padding"
+      ],
+      "bytes": 7232,
+      "sha256": "e63f7eb54d2810f584db0d1ae224e8898e3ff3b97dc2abfc30c59a79018f5021",
+      "auditioned_on_this_zve10": true,
+      "owner_accepted_clip": true,
+      "audition_evidence_directory": "../zve10-sound-lab/native-sound-play-20261107T102327Z",
+      "distinction": "This is the previously accepted recording-based sound. It is not extracted from the official Sony sound bank.",
+      "optional": true,
+      "included_in_public_source": false
+    },
+    {
+      "file": "synthetic-demo.wav",
+      "title": "合成示例短音（非 C2）",
+      "type": "Original programmatically synthesized demonstration sound",
+      "copyright": "Copyright (c) 2026 Mrliujunwen",
+      "license": "MIT",
+      "optional": false,
+      "included_in_public_source": true,
+      "bytes": 8684,
+      "sha256": "fdc70dbfd56b1d26625fa110a070a0157b1a194d71f68e8d31a5a626d75e250e",
+      "sample_rate": 24000,
+      "channels": 1,
+      "sample_width": 2,
+      "seconds": 0.18,
+      "generation": {
+        "noise_seed": 20261107,
+        "oscillators_hz": [
+          1850,
+          3400
+        ],
+        "oscillator_weights": [
+          0.52,
+          0.26
+        ],
+        "noise_weight": 0.22,
+        "amplitude": 12000,
+        "attack_seconds": 0.0008,
+        "events": [
+          {
+            "onset": 0.005,
+            "weight": 0.72,
+            "exponential_decay": 0.006
+          },
+          {
+            "onset": 0.055,
+            "weight": 0.42,
+            "exponential_decay": 0.011
+          }
+        ]
+      },
+      "distinction": "Original synthesized clicks; not sampled from any camera, not a Sony resource, and not an A7C II sound."
+    }
+  ]
+}

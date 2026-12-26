@@ -20,5 +20,6 @@ assets/native-shutter.bin
 assets/c2-recorded-shutter.bin
 settings-*.bin
 av-cam*.bin
+*.bin
 .env
 .env.*

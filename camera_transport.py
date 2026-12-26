@@ -128,7 +128,8 @@ class CameraIO:
         Hash before, streamed content hash, and hash after must all agree.
         """
         path = self.path(path)
-        size_text = self.marked('/bin/busybox stat -c %s ' + path)
+        # The first-generation 2.02 BusyBox build includes wc but not stat.
+        size_text = self.marked('/bin/busybox wc -c < ' + path)
         if not size_text.isdecimal() or not 0 < int(size_text) <= limit:
             raise CameraError('相机文件大小不在预期范围内。')
         size = int(size_text)

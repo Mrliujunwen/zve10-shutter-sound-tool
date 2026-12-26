@@ -10,6 +10,10 @@
 | `app.py` | 中文 Tkinter 界面、串行工作线程、电脑试听 |
 | `audio_codec.py` | 离线 WAV/BIN 校验、24 kHz 转换、predictor 0 编码与软件预览 |
 | `camera_backend.py` | 固件守卫、资源事务、全属性差异检查、快照处理、备份恢复接口 |
+| `shutter_trigger.py` | 独立的机身安装和卸载命令，默认连接预检并备份到电脑 |
+| `trigger_patch.py` | 离线双向转换和完整文件校验 |
+| `trigger_backup.py`、`native_backups.py` | 机身原始拍照程序、原厂音效备份及校验 |
+| `trigger_transaction.py` | 两字节音效选择指令的预演、切换和部分写入处理 |
 | `camera_transport.py` | 有界 USB 通信、终端读文件、原生音量 API |
 | `usb_pipes.py` | 相机 USB 端点与有界数据传输 |
 | `msc_transport.py` | 存储模式的身份查询 |
@@ -33,6 +37,8 @@ Tkinter、WAV 解析和音频转换使用 Python 标准库。首次连接不应�
 
 ## 离线测试
 
+若已有本人相机备份的原厂拍照程序，可用 `python trigger_patch.py install .\av-cam.bin --check-only` 离线校验。用 `restore` 可反向验证补丁版本。指定 `--output 新文件路径` 才会另存到电脑，拒绝覆盖已有文件。与此不同，`shutter_trigger.py` 会实际连接相机，使用方法见 [README](README.md)。
+
 ```powershell
 .\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py" -v
 ```
@@ -50,7 +56,7 @@ Tkinter、WAV 解析和音频转换使用 Python 标准库。首次连接不应�
 
 ## 可选 Windows 打包
 
-当前交付为源码，未发布 EXE。需要自行打包时，安装可选构建依赖，再使用 `build.ps1` 和 `ZVE10SoundTool.spec`：
+当前交付为源码，未发布 EXE。可选打包只包含声音管理界面及其诊断入口，触发补丁安装和卸载仍使用独立的 Python 命令。需要自行打包时，安装可选构建依赖，再使用 `build.ps1` 和 `ZVE10SoundTool.spec`。
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -r requirements-build.txt

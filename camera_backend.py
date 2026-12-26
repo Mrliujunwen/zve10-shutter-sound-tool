@@ -16,8 +16,8 @@ import time
 import uuid
 from camera_transport import CameraError, UsbTransport
 
-FIRMWARE = 'eef8b4fbd65ab83775a2a5e08b0c18ca718f30acc12278d9870521309c6e4e53'
-ORIGINAL_FW = 'bc6cba98c1ce5ef9c7692b9701ed855c25958d285a646ef90dc3fdf398f5c4fa'
+from trigger_patch import FIRMWARE, ORIGINAL_FW
+
 FOCUS_SHA = 'f1c4189b27a8658d7fa1c827ffe267a3816ccc63db4affe4d08c02fef94a6e1e'
 NATIVE_SHA = '957ae8939f66bff6fdc1810cf854dbed51306d34cf6c8838e944bb5ed78be3fd'
 DIRECTORY = '/usr/share/avsystemsound/'
@@ -175,6 +175,21 @@ exit "$zt_rc"
 )'''
 
 
+def refresh_snapshot(device, folder):
+    """Invalidate the previous image and require a new kernel acknowledgment."""
+    def drop_count(label):
+        output = device.command('dmesg')
+        (folder/f'dmesg-{label}.txt').write_text(output, encoding='utf-8')
+        return sum(bool(re.match(r'^\[.*\]\s*dropped wbi\s*$', line.strip()))
+                   for line in output.splitlines())
+
+    before = drop_count('before')
+    result = device.command(FRESHBOOT)
+    (folder/'snapshot-control.txt').write_text(result, encoding='utf-8')
+    if drop_count('after') != before + 1 or device.marked('cat /sys/power/image_mode') != '0':
+        raise CameraError('文件已保存，但重启加载准备未确认，请保留日志并重新读取状态。')
+
+
 class CameraService:
     def __init__(self, data_dir, log=None, transport=None):
         self.data_dir = Path(data_dir).expanduser().resolve()
@@ -192,12 +207,14 @@ class CameraService:
         record('started')
         return folder, report, record
 
-    def _state(self, device, folder, report, record):
+    def _state(self, device, folder, report, record, *, repair_mount=True):
         self.log('正在核对固件、音效和当前音量…')
         firmware = device.sha('/system/av-cam.bin')
         if firmware not in (FIRMWARE, ORIGINAL_FW):
             raise CameraError('此固件不在已验证范围内；工具只支持第一代 ZV-E10 2.02。')
         if mount_mode(device) != 'ro':
+            if not repair_mount:
+                raise CameraError('音效分区未以只读方式挂载，请先检查设备。')
             # No audio writes here: finish a previous interrupted writable mount.
             device.command('sync && mount -o remount,ro /usr')
             if mount_mode(device) != 'ro':
@@ -236,7 +253,8 @@ class CameraService:
                         'status': '已安装电子快门声音补丁' if ready else '原厂固件，尚未安装电子快门声音补丁',
                         'volumes': levels, 'sounds': [{'name': Path(TARGETS[k]).name, 'bytes': len(v), 'sha256': sha(v)} for k,v in audio.items()],
                         'requires_restart': mode == '0', 'report_dir': str(folder),
-                        'message': '读取完成。' + ('当前有待重启加载的设置。' if mode == '0' else '')}
+                        'message': ('读取完成。' if ready else '原厂程序。请先阅读 README 中的触发补丁安装说明。')
+                                   + ('当前有待重启加载的设置。' if mode == '0' else '')}
             except Exception as exc:
                 report['status'] = 'failed'
                 record('error', error=repr(exc))
@@ -293,7 +311,7 @@ class CameraService:
                     try:
                         before, old_audio, old_levels, firmware = self._state(device, folder, report, record)
                         if firmware != FIRMWARE:
-                            raise CameraError('本工具管理已安装的声音补丁；当前相机尚未安装，不执行写入。')
+                            raise CameraError('尚未安装触发补丁，无法写入音效。请先阅读 README 的安装说明。')
                         if device.marked('cat /sys/power/image_dev') != '*wbi4' or device.marked('cat /sys/power/image_mode') not in ('0', '2'):
                             raise CameraError('相机启动状态与已验证版本不同。')
                         if device.marked('cat /proc/ssboot/state') != 'idle':
@@ -347,17 +365,9 @@ class CameraService:
                             raise CameraError('原有触发程序或对焦音效发生变化。')
                         # Always refresh, including a requested re-apply of the current file.
                         # This also resolves a previously saved but not yet reloaded setting.
-                        log_before = device.command('dmesg')
-                        (folder/'dmesg-before.txt').write_text(log_before, encoding='utf-8')
                         snapshot_attempted = True
                         record('snapshot_refresh_started')
-                        result = device.command(FRESHBOOT)
-                        (folder/'snapshot-control.txt').write_text(result, encoding='utf-8')
-                        log_after = device.command('dmesg')
-                        (folder/'dmesg-after.txt').write_text(log_after, encoding='utf-8')
-                        count = lambda text: sum(bool(re.match(r'^\[.*\]\s*dropped wbi\s*$', line.strip())) for line in text.splitlines())
-                        if count(log_after) != count(log_before)+1 or device.marked('cat /sys/power/image_mode') != '0':
-                            raise CameraError('文件已保存，但重启加载准备未确认，请保留日志并重新读取状态。')
+                        refresh_snapshot(device, folder)
                         report['status'] = 'saved_verified_restart_required'
                         report['after'] = {'volumes': levels, 'audio_sha256': {str(k): sha(v) for k,v in desired.items()}}
                         record('verified', firmware_unchanged=True, focus_unchanged=True)

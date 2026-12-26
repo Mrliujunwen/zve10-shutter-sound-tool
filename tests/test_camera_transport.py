@@ -87,7 +87,7 @@ class FileResponses:
 
     def __call__(self, command):
         self.commands.append(command)
-        if command.startswith('/bin/busybox stat -c %s '):
+        if command.startswith('/bin/busybox wc -c < '):
             return str(len(self.data))
         if command.startswith('/bin/busybox sha256sum '):
             self.hash_calls += 1
